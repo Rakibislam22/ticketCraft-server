@@ -2,8 +2,13 @@ import mongoose from 'mongoose';
 import { AppError } from '../../lib/app-error.ts';
 import { buildPaginationMeta, parsePagination } from '../../lib/pagination.ts';
 import { escapeRegex } from '../../lib/regex.ts';
+import { EventModel } from '../../models/event.model.ts';
 import { UserModel, type UserRole, type UserStatus } from '../../models/user.model.ts';
-import type { ListAdminUsersQuery } from './admin.schema.ts';
+import type {
+  ListAdminEventsQuery,
+  ListAdminUsersQuery,
+  UpdateEventStatusInput,
+} from './admin.schema.ts';
 
 export async function listUsersForAdmin(query: ListAdminUsersQuery) {
   const { page, limit, skip } = parsePagination(query.page, query.limit);
@@ -93,4 +98,60 @@ export async function updateUserStatusByAdmin(
   }
 
   return target.toJSON();
+}
+
+export async function listEventsForAdmin(query: ListAdminEventsQuery) {
+  const { page, limit, skip } = parsePagination(query.page, query.limit, 50);
+  const filter: Record<string, unknown> = {};
+
+  if (query.status) {
+    filter.status = query.status;
+  }
+  if (query.q) {
+    const pattern = new RegExp(escapeRegex(query.q), 'i');
+    filter.$or = [{ title: pattern }, { venue: pattern }, { city: pattern }];
+  }
+
+  const [events, total] = await Promise.all([
+    EventModel.find(filter)
+      .populate('organizerId', 'name')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    EventModel.countDocuments(filter),
+  ]);
+
+  return {
+    data: events.map((e) => e.toJSON()),
+    meta: buildPaginationMeta(page, limit, total),
+  };
+}
+
+export async function updateEventStatusByAdmin(
+  eventId: string,
+  input: UpdateEventStatusInput,
+) {
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw new AppError('NOT_FOUND', 404, 'Event not found.');
+  }
+
+  const event = await EventModel.findById(eventId);
+  if (!event) {
+    throw new AppError('NOT_FOUND', 404, 'Event not found.');
+  }
+
+  if (event.status !== 'pending') {
+    throw new AppError(
+      'INVALID_STATE',
+      409,
+      'Only pending events can be approved or rejected.',
+    );
+  }
+
+  event.status = input.status;
+  event.rejectionReason =
+    input.status === 'rejected' ? (input.reason ?? null) : null;
+  await event.save();
+  await event.populate('organizerId', 'name');
+  return event.toJSON();
 }

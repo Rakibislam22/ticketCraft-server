@@ -27,11 +27,15 @@ Dates are `YYYY-MM-DD` in `Asia/Dhaka`.
 - Auth routes (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/me`) and `PATCH /api/users/me` (R2.1, R2.2) (needs owner review).
 - Admin user management routes (`GET /api/admin/users`, `PATCH /api/admin/users/:id/role`, `PATCH /api/admin/users/:id/status`) with self-target and last-admin guards (R1.4).
 - Auth and admin integration tests in `tests/auth.test.ts`.
+- Event model (`src/models/event.model.ts`), public listing with search/filter/sort/pagination (`GET /api/events`, `GET /api/events/:id`), organizer event CRUD (`POST/PATCH/DELETE /api/events`, `PATCH /api/events/:id/complete`, `GET /api/organizer/events`), and admin event approval (`GET /api/admin/events`, `PATCH /api/admin/events/:id/status`) (R3.1, R3.2, R3.3).
+- Event integration tests in `tests/events.test.ts`.
 
 ### Changed
+- Enforced a dedicated MongoDB database name (`MONGODB_DB_NAME`, default `ticketcraft`) in `src/db/connect.ts` and `src/config/env.ts` so Atlas connections do not fall back to the default `test` database.
 - Replaced `firebase-admin` with `google-auth-library` (`GOOGLE_CLIENT_ID`) for Google OAuth ID token verification (needs owner review).
 
 ### Fixed
+- Configured `helmet` with `crossOriginResourcePolicy: 'cross-origin'` and added `http://127.0.0.1:3000` to development CORS origins so browser requests from the client are not blocked.
 - Added local development env fallbacks and automatic in-memory MongoDB fallback in `src/config/env.ts` and `src/db/connect.ts` when `MONGODB_URI` is unset outside production.
 
 ### Security

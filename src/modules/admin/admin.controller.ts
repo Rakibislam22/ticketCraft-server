@@ -1,12 +1,16 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../../lib/app-error.ts';
 import type {
+  ListAdminEventsQuery,
   ListAdminUsersQuery,
+  UpdateEventStatusInput,
   UpdateUserRoleInput,
   UpdateUserStatusInput,
 } from './admin.schema.ts';
 import {
+  listEventsForAdmin,
   listUsersForAdmin,
+  updateEventStatusByAdmin,
   updateUserRoleByAdmin,
   updateUserStatusByAdmin,
 } from './admin.service.ts';
@@ -32,4 +36,19 @@ export async function updateUserStatusController(req: Request, res: Response) {
   const { status } = req.body as UpdateUserStatusInput;
   const user = await updateUserStatusByAdmin(req.user.id, String(req.params.id), status);
   res.status(200).json(user);
+}
+
+export async function listAdminEventsController(req: Request, res: Response) {
+  const result = await listEventsForAdmin(
+    req.query as unknown as ListAdminEventsQuery,
+  );
+  res.status(200).json(result);
+}
+
+export async function updateEventStatusController(req: Request, res: Response) {
+  const event = await updateEventStatusByAdmin(
+    String(req.params.id),
+    req.body as UpdateEventStatusInput,
+  );
+  res.status(200).json(event);
 }

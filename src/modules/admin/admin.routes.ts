@@ -4,12 +4,16 @@ import { requireRole } from '../../middleware/require-role.ts';
 import { validate } from '../../middleware/validate.ts';
 import { verifyToken } from '../../middleware/verify-token.ts';
 import {
+  listAdminEventsController,
   listAdminUsersController,
+  updateEventStatusController,
   updateUserRoleController,
   updateUserStatusController,
 } from './admin.controller.ts';
 import {
+  listAdminEventsQuerySchema,
   listAdminUsersQuerySchema,
+  updateEventStatusSchema,
   updateUserRoleSchema,
   updateUserStatusSchema,
 } from './admin.schema.ts';
@@ -34,6 +38,18 @@ adminRouter.patch(
   '/users/:id/status',
   validate({ body: updateUserStatusSchema }),
   asyncHandler(updateUserStatusController),
+);
+
+adminRouter.get(
+  '/events',
+  validate({ query: listAdminEventsQuerySchema }),
+  asyncHandler(listAdminEventsController),
+);
+
+adminRouter.patch(
+  '/events/:id/status',
+  validate({ body: updateEventStatusSchema }),
+  asyncHandler(updateEventStatusController),
 );
 
 export { adminRouter };
