@@ -5,7 +5,7 @@ let devMemoryServer: { stop: () => Promise<boolean> } | null = null;
 
 export async function connectDb(uri = env.MONGODB_URI): Promise<void> {
   if (uri) {
-    await mongoose.connect(uri);
+    await mongoose.connect(uri, { dbName: env.MONGODB_DB_NAME });
     return;
   }
 

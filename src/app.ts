@@ -6,37 +6,45 @@ import { errorHandler } from './middleware/error-handler.ts';
 import { notFound } from './middleware/not-found.ts';
 import { adminRouter } from './modules/admin/admin.routes.ts';
 import { authRouter } from './modules/auth/auth.routes.ts';
+import { eventsRouter } from './modules/events/events.routes.ts';
+import { organizerRouter } from './modules/events/organizer.routes.ts';
 import { usersRouter } from './modules/users/users.routes.ts';
 
 export function createApp(): express.Express {
-  const app = express();
+    const app = express();
 
-  const allowedOrigins =
-    env.NODE_ENV === 'development'
-      ? [env.CLIENT_URL, 'http://localhost:3000']
-      : [env.CLIENT_URL];
+    const allowedOrigins =
+        env.NODE_ENV === 'development'
+            ? [env.CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000']
+            : [env.CLIENT_URL];
 
-  app.use(helmet());
-  app.use(
-    cors({
-      origin: allowedOrigins,
-      allowedHeaders: ['Authorization', 'Content-Type'],
-    }),
-  );
-  app.use(express.json({ limit: '100kb' }));
+    app.use(
+        helmet({
+            crossOriginResourcePolicy: { policy: 'cross-origin' },
+        }),
+    );
+    app.use(
+        cors({
+            origin: allowedOrigins,
+            allowedHeaders: ['Authorization', 'Content-Type'],
+        }),
+    );
+    app.use(express.json({ limit: '100kb' }));
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
-  });
+    app.get('/api/health', (_req, res) => {
+        res.json({ status: 'ok' });
+    });
 
-  app.use('/api/auth', authRouter);
-  app.use('/api/users', usersRouter);
-  app.use('/api/admin', adminRouter);
+    app.use('/api/auth', authRouter);
+    app.use('/api/users', usersRouter);
+    app.use('/api/events', eventsRouter);
+    app.use('/api/organizer', organizerRouter);
+    app.use('/api/admin', adminRouter);
 
-  app.use(notFound);
-  app.use(errorHandler);
+    app.use(notFound);
+    app.use(errorHandler);
 
-  return app;
+    return app;
 }
 
 export const app = createApp();

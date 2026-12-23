@@ -13,6 +13,7 @@ const envSchema = z.object({
   MONGODB_URI: isProduction
     ? z.string().min(1, 'MONGODB_URI is required in production')
     : z.string().optional().default(''),
+  MONGODB_DB_NAME: z.string().min(1).default('ticketcraft'),
   CLIENT_URL: z.string().url().default('http://localhost:3000'),
   JWT_SECRET: isProduction
     ? z.string().min(32, 'JWT_SECRET must be at least 32 characters')
