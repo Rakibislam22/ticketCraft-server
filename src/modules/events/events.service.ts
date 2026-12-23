@@ -4,6 +4,7 @@ import { AppError } from '../../lib/app-error.ts';
 import { buildPaginationMeta, parsePagination } from '../../lib/pagination.ts';
 import { escapeRegex } from '../../lib/regex.ts';
 import { EventModel } from '../../models/event.model.ts';
+import { OrderModel } from '../../models/order.model.ts';
 import type { UserRole } from '../../models/user.model.ts';
 import type {
   CreateEventInput,
@@ -253,6 +254,23 @@ export async function deleteEvent(
       'You can only delete your own events.',
     );
   }
+
+  const hasPaidOrder = await OrderModel.exists({
+    eventId: event._id,
+    status: 'paid',
+  });
+  if (hasPaidOrder) {
+    throw new AppError(
+      'CONFLICT',
+      409,
+      'Cannot delete an event that has paid orders.',
+    );
+  }
+
+  await OrderModel.updateMany(
+    { eventId: event._id, status: 'pending' },
+    { status: 'cancelled', expiresAt: null },
+  );
 
   await event.deleteOne();
 }
