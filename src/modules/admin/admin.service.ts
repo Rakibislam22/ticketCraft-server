@@ -3,9 +3,11 @@ import { AppError } from '../../lib/app-error.ts';
 import { buildPaginationMeta, parsePagination } from '../../lib/pagination.ts';
 import { escapeRegex } from '../../lib/regex.ts';
 import { EventModel } from '../../models/event.model.ts';
+import { OrderModel } from '../../models/order.model.ts';
 import { UserModel, type UserRole, type UserStatus } from '../../models/user.model.ts';
 import type {
   ListAdminEventsQuery,
+  ListAdminPaymentsQuery,
   ListAdminUsersQuery,
   UpdateEventStatusInput,
 } from './admin.schema.ts';
@@ -154,4 +156,39 @@ export async function updateEventStatusByAdmin(
   await event.save();
   await event.populate('organizerId', 'name');
   return event.toJSON();
+}
+
+export async function listPaymentsForAdmin(query: ListAdminPaymentsQuery) {
+  const { page, limit, skip } = parsePagination(query.page, query.limit, 50);
+  const filter: Record<string, unknown> = {};
+
+  if (query.status) {
+    filter.status = query.status;
+  }
+
+  if (query.from || query.to) {
+    const dateFilter: Record<string, Date> = {};
+    if (query.from) dateFilter.$gte = new Date(query.from);
+    if (query.to) dateFilter.$lte = new Date(query.to);
+    filter.createdAt = dateFilter;
+  }
+
+  const [orders, total] = await Promise.all([
+    OrderModel.find(filter)
+      .populate('eventId', 'title startsAt venue city imageUrl')
+      .populate('userId', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    OrderModel.countDocuments(filter),
+  ]);
+
+  return {
+    data: orders.map((order) => {
+      const json = order.toJSON() as unknown as Record<string, unknown>;
+      delete json.checkoutUrl;
+      return json;
+    }),
+    meta: buildPaginationMeta(page, limit, total),
+  };
 }

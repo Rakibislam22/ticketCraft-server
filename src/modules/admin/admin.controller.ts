@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { AppError } from '../../lib/app-error.ts';
 import type {
   ListAdminEventsQuery,
+  ListAdminPaymentsQuery,
   ListAdminUsersQuery,
   UpdateEventStatusInput,
   UpdateUserRoleInput,
@@ -9,6 +10,7 @@ import type {
 } from './admin.schema.ts';
 import {
   listEventsForAdmin,
+  listPaymentsForAdmin,
   listUsersForAdmin,
   updateEventStatusByAdmin,
   updateUserRoleByAdmin,
@@ -51,4 +53,11 @@ export async function updateEventStatusController(req: Request, res: Response) {
     req.body as UpdateEventStatusInput,
   );
   res.status(200).json(event);
+}
+
+export async function listAdminPaymentsController(req: Request, res: Response) {
+  const result = await listPaymentsForAdmin(
+    req.query as unknown as ListAdminPaymentsQuery,
+  );
+  res.status(200).json(result);
 }

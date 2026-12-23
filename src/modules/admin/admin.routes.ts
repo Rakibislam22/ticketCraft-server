@@ -5,6 +5,7 @@ import { validate } from '../../middleware/validate.ts';
 import { verifyToken } from '../../middleware/verify-token.ts';
 import {
   listAdminEventsController,
+  listAdminPaymentsController,
   listAdminUsersController,
   updateEventStatusController,
   updateUserRoleController,
@@ -12,6 +13,7 @@ import {
 } from './admin.controller.ts';
 import {
   listAdminEventsQuerySchema,
+  listAdminPaymentsQuerySchema,
   listAdminUsersQuerySchema,
   updateEventStatusSchema,
   updateUserRoleSchema,
@@ -50,6 +52,12 @@ adminRouter.patch(
   '/events/:id/status',
   validate({ body: updateEventStatusSchema }),
   asyncHandler(updateEventStatusController),
+);
+
+adminRouter.get(
+  '/payments',
+  validate({ query: listAdminPaymentsQuerySchema }),
+  asyncHandler(listAdminPaymentsController),
 );
 
 export { adminRouter };
