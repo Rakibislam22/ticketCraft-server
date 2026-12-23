@@ -29,6 +29,8 @@ Dates are `YYYY-MM-DD` in `Asia/Dhaka`.
 - Auth and admin integration tests in `tests/auth.test.ts`.
 - Event model (`src/models/event.model.ts`), public listing with search/filter/sort/pagination (`GET /api/events`, `GET /api/events/:id`), organizer event CRUD (`POST/PATCH/DELETE /api/events`, `PATCH /api/events/:id/complete`, `GET /api/organizer/events`), and admin event approval (`GET /api/admin/events`, `PATCH /api/admin/events/:id/status`) (R3.1, R3.2, R3.3).
 - Event integration tests in `tests/events.test.ts`.
+- Orders model (`src/models/order.model.ts`), atomic seat reservation (`POST /api/orders`), order history/cancel/delete (`GET /api/orders/my`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel`, `DELETE /api/orders/:id`), and organizer event orders (`GET /api/organizer/events/:id/orders`) (R3.1, R4.1, R4.3) (needs owner review).
+- Stripe payment confirmation (`POST /api/payments/confirm`), `expireStaleOrders()` background job (`src/jobs/expire-orders.ts`), role-based `GET /api/dashboard/stats`, and `GET /api/admin/payments` (R1.3, R4.2, R4.4) (needs owner review).
 
 ### Changed
 - Enforced a dedicated MongoDB database name (`MONGODB_DB_NAME`, default `ticketcraft`) in `src/db/connect.ts` and `src/config/env.ts` so Atlas connections do not fall back to the default `test` database.
