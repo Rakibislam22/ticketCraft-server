@@ -20,6 +20,7 @@ uses it now and the owner may change it. The owner can say "use the defaults".
 | D12 | Event details page rendering (client repo) | Server component fetch + client buy panel | _default_ | |
 | D13 | UI kit and charts (client repo) | Tailwind only, no component library; Recharts for charts | _default_ | |
 | D14 | Video concept | Race condition in ticket booking (fallback: JWT + role middleware) | _default_ | |
+| D6-v2 | Google login method (supersedes D6) | Google OAuth 2.0 (`@react-oauth/google` on client, `google-auth-library` verifies ID token on server) | Owner | 2026-12-23 |
 
 ## Contract changes
 
