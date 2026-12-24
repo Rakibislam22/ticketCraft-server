@@ -10,6 +10,7 @@ import {
   deleteEventController,
   getEventController,
   listEventsController,
+  streamEventSeatsController,
   updateEventController,
 } from './events.controller.ts';
 import {
@@ -25,6 +26,8 @@ eventsRouter.get(
   validate({ query: listEventsQuerySchema }),
   asyncHandler(listEventsController),
 );
+
+eventsRouter.get('/:id/stream', asyncHandler(streamEventSeatsController));
 
 eventsRouter.get('/:id', optionalAuth, asyncHandler(getEventController));
 

@@ -31,6 +31,7 @@ Dates are `YYYY-MM-DD` in `Asia/Dhaka`.
 - Event integration tests in `tests/events.test.ts`.
 - Orders model (`src/models/order.model.ts`), atomic seat reservation (`POST /api/orders`), order history/cancel/delete (`GET /api/orders/my`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel`, `DELETE /api/orders/:id`), and organizer event orders (`GET /api/organizer/events/:id/orders`) (R3.1, R4.1, R4.3) (needs owner review).
 - Stripe payment confirmation (`POST /api/payments/confirm`), `expireStaleOrders()` background job (`src/jobs/expire-orders.ts`), role-based `GET /api/dashboard/stats`, and `GET /api/admin/payments` (R1.3, R4.2, R4.4) (needs owner review).
+- Real-time seat availability SSE stream (`GET /api/events/:id/stream`, `src/lib/seat-events.ts`), `scripts/race-demo.ts` (`npm run race-demo`), and partial-quantity parallel race test (`tests/orders.test.ts`) (R4.3).
 - Render deployment configuration (`render.yaml`, `engines.node >= 22.0.0`, `trust proxy` for rate limiting, trailing-slash stripping on `CLIENT_URL`) and production `README.md` (R5.2, R5.4).
 - Demo seed script (`scripts/seed.ts`, `npm run seed`) populating 6 users, 12 Bangladeshi events with image URLs, and 7 sample orders.
 

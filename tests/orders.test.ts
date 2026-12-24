@@ -102,6 +102,60 @@ describe('Orders, atomic seat reservation, payments, expiry, and stats', () => {
     expect(updatedEvent?.availableSeats).toBe(0);
   });
 
+  it('prevents partial overselling for quantity 3 across 3 parallel buyers with 5 seats (Test 2)', async () => {
+    const org = await UserModel.create({
+      name: 'Org',
+      email: 'org-partial@example.com',
+      passwordHash: 'hash',
+      role: 'organizer',
+    });
+    const buyers = await Promise.all(
+      Array.from({ length: 3 }).map((_, idx) =>
+        UserModel.create({
+          name: `Partial Buyer ${idx}`,
+          email: `pbuyer${idx}@example.com`,
+          passwordHash: 'hash',
+          role: 'attendee',
+        }),
+      ),
+    );
+    const event = await EventModel.create({
+      title: 'Partial Quantity Concert',
+      description: 'Five seats total, buyers request 3 each.',
+      category: 'music',
+      venue: 'Studio',
+      city: 'Dhaka',
+      startsAt: new Date(Date.now() + 86400_000),
+      priceMinor: 0,
+      currency: 'usd',
+      totalSeats: 5,
+      availableSeats: 5,
+      maxPerOrder: 5,
+      status: 'approved',
+      organizerId: org.id,
+    });
+
+    const responses = await Promise.all(
+      buyers.map((buyer) =>
+        request(app)
+          .post('/api/orders')
+          .set('Authorization', `Bearer ${makeToken(buyer.id, 'attendee')}`)
+          .send({ eventId: event.id, quantity: 3 }),
+      ),
+    );
+
+    const created = responses.filter((r) => r.status === 201);
+    const rejected = responses.filter(
+      (r) => r.status === 409 && r.body.error.code === 'NOT_ENOUGH_SEATS',
+    );
+
+    expect(created).toHaveLength(1);
+    expect(rejected).toHaveLength(2);
+
+    const updatedEvent = await EventModel.findById(event.id);
+    expect(updatedEvent?.availableSeats).toBe(2);
+  });
+
   it('confirms Stripe payment idempotently and rejects unpaid session (Test 9)', async () => {
     const org = await UserModel.create({
       name: 'Org',

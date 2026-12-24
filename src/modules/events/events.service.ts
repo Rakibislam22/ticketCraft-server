@@ -3,6 +3,7 @@ import { env } from '../../config/env.ts';
 import { AppError } from '../../lib/app-error.ts';
 import { buildPaginationMeta, parsePagination } from '../../lib/pagination.ts';
 import { escapeRegex } from '../../lib/regex.ts';
+import { emitSeatUpdate } from '../../lib/seat-events.ts';
 import { EventModel } from '../../models/event.model.ts';
 import { OrderModel } from '../../models/order.model.ts';
 import type { UserRole } from '../../models/user.model.ts';
@@ -229,6 +230,11 @@ export async function updateEvent(
   if (input.maxPerOrder !== undefined) event.maxPerOrder = input.maxPerOrder;
 
   await event.save();
+  emitSeatUpdate({
+    eventId: event.id,
+    availableSeats: event.availableSeats,
+    totalSeats: event.totalSeats,
+  });
   await event.populate('organizerId', 'name');
   return event.toJSON();
 }
@@ -303,6 +309,11 @@ export async function completeEvent(eventId: string, organizerId: string) {
 
   event.status = 'completed';
   await event.save();
+  emitSeatUpdate({
+    eventId: event.id,
+    availableSeats: event.availableSeats,
+    totalSeats: event.totalSeats,
+  });
   await event.populate('organizerId', 'name');
   return event.toJSON();
 }

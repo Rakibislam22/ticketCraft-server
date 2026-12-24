@@ -1,3 +1,4 @@
+import { emitSeatUpdate } from '../lib/seat-events.ts';
 import { EventModel } from '../models/event.model.ts';
 import { OrderModel } from '../models/order.model.ts';
 
@@ -19,9 +20,18 @@ export async function expireStaleOrders(): Promise<number> {
     );
 
     if (updated) {
-      await EventModel.findByIdAndUpdate(updated.eventId, {
-        $inc: { availableSeats: updated.quantity },
-      });
+      const restored = await EventModel.findByIdAndUpdate(
+        updated.eventId,
+        { $inc: { availableSeats: updated.quantity } },
+        { returnDocument: 'after' },
+      );
+      if (restored) {
+        emitSeatUpdate({
+          eventId: restored.id,
+          availableSeats: restored.availableSeats,
+          totalSeats: restored.totalSeats,
+        });
+      }
       expiredCount += 1;
     }
   }

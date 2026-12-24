@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { env } from '../../config/env.ts';
 import { AppError } from '../../lib/app-error.ts';
 import { buildPaginationMeta, parsePagination } from '../../lib/pagination.ts';
+import { emitSeatUpdate } from '../../lib/seat-events.ts';
 import { getStripeAdapter } from '../../lib/stripe.ts';
 import { generateTicketCodes } from '../../lib/tickets.ts';
 import { EventModel } from '../../models/event.model.ts';
@@ -82,6 +83,12 @@ export async function createOrder(
     );
   }
 
+  emitSeatUpdate({
+    eventId: reservedEvent.id,
+    availableSeats: reservedEvent.availableSeats,
+    totalSeats: reservedEvent.totalSeats,
+  });
+
   const unitPriceMinor = reservedEvent.priceMinor;
   const totalMinor = unitPriceMinor * input.quantity;
   const currency = reservedEvent.currency;
@@ -145,9 +152,18 @@ export async function createOrder(
   } catch (err) {
     // Release seats if Stripe session creation fails.
     await OrderModel.findByIdAndDelete(order.id);
-    await EventModel.findByIdAndUpdate(reservedEvent.id, {
-      $inc: { availableSeats: input.quantity },
-    });
+    const restored = await EventModel.findByIdAndUpdate(
+      reservedEvent.id,
+      { $inc: { availableSeats: input.quantity } },
+      { returnDocument: 'after' },
+    );
+    if (restored) {
+      emitSeatUpdate({
+        eventId: restored.id,
+        availableSeats: restored.availableSeats,
+        totalSeats: restored.totalSeats,
+      });
+    }
     throw err;
   }
 
@@ -267,9 +283,18 @@ export async function cancelPendingOrder(orderId: string, userId: string) {
     );
   }
 
-  await EventModel.findByIdAndUpdate(updated.eventId, {
-    $inc: { availableSeats: updated.quantity },
-  });
+  const restored = await EventModel.findByIdAndUpdate(
+    updated.eventId,
+    { $inc: { availableSeats: updated.quantity } },
+    { returnDocument: 'after' },
+  );
+  if (restored) {
+    emitSeatUpdate({
+      eventId: restored.id,
+      availableSeats: restored.availableSeats,
+      totalSeats: restored.totalSeats,
+    });
+  }
 
   return sanitizeOrderForViewer(updated.toJSON(), {
     includeUser: false,

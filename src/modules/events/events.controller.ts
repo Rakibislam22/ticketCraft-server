@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../../lib/app-error.ts';
+import { onSeatUpdate } from '../../lib/seat-events.ts';
 import type {
   CreateEventInput,
   ListEventsQuery,
@@ -29,6 +30,46 @@ export async function getEventController(req: Request, res: Response) {
     : undefined;
   const event = await getEventById(String(req.params.id), viewer);
   res.status(200).json(event);
+}
+
+export async function streamEventSeatsController(req: Request, res: Response) {
+  const eventId = String(req.params.id);
+  const event = (await getEventById(eventId)) as unknown as {
+    id: string;
+    availableSeats: number;
+    totalSeats: number;
+  };
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  const send = (payload: { availableSeats: number; totalSeats: number }) => {
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  send({
+    availableSeats: event.availableSeats,
+    totalSeats: event.totalSeats,
+  });
+
+  const unsubscribe = onSeatUpdate(event.id, (payload) => {
+    send({
+      availableSeats: payload.availableSeats,
+      totalSeats: payload.totalSeats,
+    });
+  });
+
+  const heartbeat = setInterval(() => {
+    res.write(': keepalive\n\n');
+  }, 25_000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+    res.end();
+  });
 }
 
 export async function createEventController(req: Request, res: Response) {
