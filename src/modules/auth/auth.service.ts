@@ -51,7 +51,10 @@ export async function loginUser(input: LoginInput) {
 }
 
 export async function loginWithGoogle(input: GoogleAuthInput) {
-  const googleUser = await verifyGoogleIdToken(input.idToken);
+  const googleUser = await verifyGoogleIdToken({
+    idToken: input.idToken,
+    accessToken: input.accessToken,
+  });
 
   let user = await UserModel.findOne({ email: googleUser.email });
   if (!user) {

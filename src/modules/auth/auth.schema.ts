@@ -12,10 +12,15 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const googleAuthSchema = z.object({
-  idToken: z.string().min(1),
-  role: z.enum(['attendee', 'organizer']).optional(),
-});
+export const googleAuthSchema = z
+  .object({
+    idToken: z.string().min(1).optional(),
+    accessToken: z.string().min(1).optional(),
+    role: z.enum(['attendee', 'organizer']).optional(),
+  })
+  .refine((data) => Boolean(data.idToken || data.accessToken), {
+    message: 'Either idToken or accessToken is required.',
+  });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

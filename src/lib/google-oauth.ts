@@ -8,11 +8,51 @@ export interface GoogleUserPayload {
   picture: string | null;
 }
 
-type GoogleVerifier = (idToken: string) => Promise<GoogleUserPayload>;
+type GoogleVerifier = (input: {
+  idToken?: string;
+  accessToken?: string;
+}) => Promise<GoogleUserPayload>;
 
 const client = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
-const defaultVerifier: GoogleVerifier = async (idToken: string) => {
+const defaultVerifier: GoogleVerifier = async (input) => {
+  if (input.accessToken) {
+    try {
+      const res = await fetch(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${input.accessToken}` },
+        },
+      );
+      if (!res.ok) {
+        throw new AppError('UNAUTHENTICATED', 401, 'Invalid Google token.');
+      }
+      const payload = (await res.json()) as {
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        picture?: string;
+      };
+      if (!payload.email || !payload.email_verified) {
+        throw new AppError(
+          'UNAUTHENTICATED',
+          401,
+          'Google account email is not verified.',
+        );
+      }
+      return {
+        email: payload.email.toLowerCase(),
+        name: payload.name?.trim() || payload.email.split('@')[0] || 'User',
+        picture: payload.picture ?? null,
+      };
+    } catch (err) {
+      if (err instanceof AppError) {
+        throw err;
+      }
+      throw new AppError('UNAUTHENTICATED', 401, 'Invalid Google token.');
+    }
+  }
+
   if (!env.GOOGLE_CLIENT_ID) {
     throw new AppError(
       'INTERNAL',
@@ -21,9 +61,13 @@ const defaultVerifier: GoogleVerifier = async (idToken: string) => {
     );
   }
 
+  if (!input.idToken) {
+    throw new AppError('UNAUTHENTICATED', 401, 'Missing Google token.');
+  }
+
   try {
     const ticket = await client.verifyIdToken({
-      idToken,
+      idToken: input.idToken,
       audience: env.GOOGLE_CLIENT_ID,
     });
     const payload = ticket.getPayload();
@@ -55,7 +99,10 @@ export function setGoogleVerifierForTests(verifier: GoogleVerifier | null): void
 }
 
 export async function verifyGoogleIdToken(
-  idToken: string,
+  input: string | { idToken?: string; accessToken?: string },
 ): Promise<GoogleUserPayload> {
-  return activeVerifier(idToken);
+  if (typeof input === 'string') {
+    return activeVerifier({ idToken: input });
+  }
+  return activeVerifier(input);
 }
