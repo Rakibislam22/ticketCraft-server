@@ -1,50 +1,70 @@
-# Event Tickets API — agent setup (server repo)
+# TicketCraft API (Server)
 
-Drop the contents of this folder at the **root of the server repository**
-(`event-tickets-server`) and open it in Antigravity (or any agent that reads `AGENTS.md`).
-The final project README replaces this file; use the `readme-writer` skill for that.
+REST API for **TicketCraft**, an event ticketing platform with three roles (`attendee`, `organizer`, `admin`), atomic seat reservation, and Stripe Checkout (test mode).
 
-```text
-AGENTS.md                 main instructions (source of truth)
-CHANGELOG.md              change log (Keep a Changelog format)
-GEMINI.md                 Antigravity entry point
-CLAUDE.md                 Claude Code entry point
-.agents/
-  rules/                  standing rules
-    00-guardrails.md  10-api-and-validation.md  20-auth-and-security.md
-    30-seats-and-payments.md  40-testing.md
-    50-git-and-commits.md  60-explainability.md  70-writing-style.md
-    80-changelog.md
-  skills/                 task playbooks (SKILL.md per folder)
-    unslop/  explain-for-interview/  api-contract-sync/  phase-report/
-    readme-writer/  changelog-entry/  race-condition-demo/  stripe-sandbox-check/
-  workflows/
-    start-phase.md  finish-phase.md  sync-contract.md  pre-submit.md
-    update-changelog.md  add-endpoint.md
-docs/                     specification (INDEX.md, 01–11, decisions.md)
+## Problem
+
+Ticketed events often suffer from overselling when multiple buyers request the last available seats at the same time, or from client-side trust bugs where prices and payment statuses are accepted from the browser. TicketCraft solves both on the server:
+
+1. **Atomic seat reservation**: `POST /api/orders` reserves seats with one conditional MongoDB update (`availableSeats >= quantity` + `$inc`), so `availableSeats` never drops below zero even under concurrent requests.
+2. **Server-verified payments**: Prices come from the database, and orders only become `paid` after the server verifies the Checkout Session with Stripe (`POST /api/payments/confirm`).
+
+## Roles & Features
+
+- **Attendee**: Browse approved events, reserve tickets, pay via Stripe Checkout, cancel pending orders (releasing seats), delete cancelled/expired orders, view ticket codes and dashboard stats.
+- **Organizer**: Create events (submitted as `pending`), edit/complete/delete own events, view own event sales and orders.
+- **Admin**: List/search users, change user roles (cannot demote self or remove the last admin), block/unblock users, approve/reject pending events, and inspect all payments.
+
+## Tech Stack
+
+- **Runtime & Framework**: Node.js, Express 5, TypeScript
+- **Database**: MongoDB Atlas with Mongoose
+- **Auth**: JWT (`jsonwebtoken`), `bcryptjs`, Google OAuth 2.0 (`google-auth-library`)
+- **Payments**: Stripe Node SDK (test mode only; `sk_live_` keys are refused at startup)
+- **Validation & Security**: `zod`, `helmet`, `cors`, `express-rate-limit`
+- **Testing**: `vitest`, `supertest`, `mongodb-memory-server`
+
+## Design Decision: Atomic Seat Reservation
+
+Instead of reading `availableSeats`, checking `>= quantity` in JavaScript, and saving, `POST /api/orders` uses a single `EventModel.findOneAndUpdate({ _id, status: 'approved', availableSeats: { $gte: quantity } }, { $inc: { availableSeats: -quantity } })`. Because MongoDB executes single-document updates atomically, two concurrent buyers competing for the last seat cannot both succeed; the second receives `409 NOT_ENOUGH_SEATS`.
+
+## Demo Logins (Seed Data)
+
+Run `npm run seed` to populate demo users, 12 Bangladeshi events, and sample orders. All demo accounts use password `Password123!`:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@ticketcraft.demo` | `Password123!` |
+| Organizer | `organizer1@ticketcraft.demo` | `Password123!` |
+| Attendee | `attendee1@ticketcraft.demo` | `Password123!` |
+
+## Local Setup
+
+```bash
+npm install
+cp .env.example .env
+npm run seed
+npm run dev
 ```
 
-## How to start
+## Scripts
 
-Create the two empty repos (`event-tickets-server`, `event-tickets-client`),
-copy each setup folder into its repo, then tell the agent:
+- `npm run dev`: Start dev server with `tsx watch`
+- `npm run build`: Compile TypeScript to `dist/`
+- `npm start`: Run `node dist/server.js`
+- `npm run typecheck`: Run `tsc --noEmit`
+- `npm test`: Run `vitest run`
+- `npm run seed`: Seed demo data (requires `--force` in production)
 
-> Read AGENTS.md, then docs/INDEX.md and docs/09-EXECUTION-PLAN.md.
-> Start Phase 0. Use the defaults in docs/decisions.md unless I say otherwise.
-> Ask me only for things that block you.
+## Deploy on Render
 
-## Notes
+- **Build command**: `npm ci && npm run build`
+- **Start command**: `npm start`
+- **Health check path**: `/api/health`
+- **Environment variables**: `NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DB_NAME=ticketcraft`, `CLIENT_URL` (your Vercel URL), `JWT_SECRET` (32+ chars), `STRIPE_SECRET_KEY` (`sk_test_...`), `GOOGLE_CLIENT_ID`.
+- Note: Render free-tier instances sleep after idle periods; hitting `/api/health` wakes the server up.
 
-- **No plugin is needed.** Antigravity reads rules from `.agents/rules/`, skills
-  from `.agents/skills/` and workflows from `.agents/workflows/`. The `unslop`
-  skill is a plain `SKILL.md` in that folder. If a workflow does not show up,
-  add it in the Workflows pane of the customization panel (title and description
-  are the first two lines of each file).
-- Suggested rule activation in the customization panel: `00-guardrails`,
-  `40-testing`, `50-git-and-commits`, `60-explainability` and `70-writing-style`
-  always on, plus `80-changelog`. `10-api-and-validation` for `src/**`. `20-auth-and-security` for
-  `src/middleware/**` and `src/modules/auth/**`. `30-seats-and-payments` for
-  `src/modules/orders/**` and `src/modules/payments/**`.
-- `docs/04-API-CONTRACT.md` and `docs/01-BRIEF-AND-SCOPE.md` are identical in
-  the client setup. Keep them identical.
-- The agent creates `docs/source-register.md`, `docs/learn/` and `docs/reports/` as it works.
+## Live Links
+
+- **Server API**: `<add-render-url-after-deploy>`
+- **Client App**: `<add-vercel-url-after-deploy>`

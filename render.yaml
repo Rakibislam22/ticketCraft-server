@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: ticketcraft-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DB_NAME
+        value: ticketcraft
+      - key: PAYMENT_CURRENCY
+        value: usd
+      - key: RESERVATION_MINUTES
+        value: "30"
+      - key: BCRYPT_COST
+        value: "12"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

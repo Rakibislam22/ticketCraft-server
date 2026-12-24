@@ -15,6 +15,7 @@ import { usersRouter } from './modules/users/users.routes.ts';
 
 export function createApp(): express.Express {
     const app = express();
+    app.set('trust proxy', 1);
 
     const allowedOrigins =
         env.NODE_ENV === 'development'
