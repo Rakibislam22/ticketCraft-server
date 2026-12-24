@@ -51,3 +51,6 @@ Dates are `YYYY-MM-DD` in `Asia/Dhaka`.
 ### Decisions
 - Defaults D1–D14 proposed in `docs/decisions.md`; none confirmed by the owner yet.
 - `D6-v2` in `docs/decisions.md`: switched Google login method from Firebase to Google OAuth 2.0 (`google-auth-library`).
+
+### Docs
+- Added the server project structure tree and full API route reference tables to `README.md`.
