@@ -92,7 +92,7 @@ export async function updateUserStatusByAdmin(
   const target = await UserModel.findByIdAndUpdate(
     targetUserId,
     { status },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
 
   if (!target) {

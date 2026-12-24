@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { env } from '../config/env.ts';
+import { AppError } from './app-error.ts';
 
 export interface CreateCheckoutInput {
   orderId: string;
@@ -34,6 +35,18 @@ const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
 
 const defaultAdapter: StripeAdapter = {
   async createCheckoutSession(input) {
+    if (
+      env.STRIPE_SECRET_KEY.includes('placeholder') ||
+      env.STRIPE_SECRET_KEY.includes('replace_with')
+    ) {
+      console.error('STRIPE_SECRET_KEY is still set to a placeholder value.');
+      throw new AppError(
+        'INTERNAL',
+        500,
+        'Payment service is temporarily unavailable. Please try again later.',
+      );
+    }
+
     const session = await stripeClient.checkout.sessions.create({
       mode: 'payment',
       customer_email: input.customerEmail,

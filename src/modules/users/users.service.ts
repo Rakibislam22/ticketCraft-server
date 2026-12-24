@@ -12,7 +12,7 @@ export async function updateCurrentUser(userId: string, input: UpdateMeInput) {
   }
 
   const user = await UserModel.findByIdAndUpdate(userId, updates, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 

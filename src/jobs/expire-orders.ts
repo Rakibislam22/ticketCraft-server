@@ -15,7 +15,7 @@ export async function expireStaleOrders(): Promise<number> {
     const updated = await OrderModel.findOneAndUpdate(
       { _id: stale._id, status: 'pending' },
       { status: 'expired', expiresAt: null },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     if (updated) {

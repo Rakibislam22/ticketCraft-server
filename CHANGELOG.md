@@ -38,6 +38,7 @@ Dates are `YYYY-MM-DD` in `Asia/Dhaka`.
 - Replaced `firebase-admin` with `google-auth-library` (`GOOGLE_CLIENT_ID`) for Google OAuth ID token verification (needs owner review).
 
 ### Fixed
+- Replaced deprecated Mongoose `new: true` option with `returnDocument: 'after'` and returned a generic payment-unavailable message to clients when `STRIPE_SECRET_KEY` is unconfigured.
 - Configured `helmet` with `crossOriginResourcePolicy: 'cross-origin'` and added `http://127.0.0.1:3000` to development CORS origins so browser requests from the client are not blocked.
 - Added local development env fallbacks and automatic in-memory MongoDB fallback in `src/config/env.ts` and `src/db/connect.ts` when `MONGODB_URI` is unset outside production.
 

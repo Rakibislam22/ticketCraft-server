@@ -66,7 +66,7 @@ export async function createOrder(
       availableSeats: { $gte: input.quantity },
     },
     { $inc: { availableSeats: -input.quantity } },
-    { new: true },
+    { returnDocument: 'after' },
   );
 
   if (!reservedEvent) {
@@ -256,7 +256,7 @@ export async function cancelPendingOrder(orderId: string, userId: string) {
   const updated = await OrderModel.findOneAndUpdate(
     { _id: orderId, userId, status: 'pending' },
     { status: 'cancelled', expiresAt: null },
-    { new: true },
+    { returnDocument: 'after' },
   ).populate('eventId', 'title startsAt venue city imageUrl');
 
   if (!updated) {

@@ -48,7 +48,7 @@ export async function confirmStripePayment(userId: string, sessionId: string) {
       expiresAt: null,
       ticketCodes: generateTicketCodes(order.quantity),
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).populate('eventId', 'title startsAt venue city imageUrl');
 
   if (!updated) {
