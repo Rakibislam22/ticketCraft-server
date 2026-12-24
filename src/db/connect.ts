@@ -13,8 +13,17 @@ export async function connectDb(uri = env.MONGODB_URI): Promise<void> {
     throw new Error('MONGODB_URI is required in production.');
   }
 
-  const { MongoMemoryServer } = await import('mongodb-memory-server');
-  const server = await MongoMemoryServer.create();
+  // Dynamic module name avoids requiring devDependency types during production builds.
+  const pkgName = 'mongodb-memory-server';
+  const mod = (await import(pkgName)) as {
+    MongoMemoryServer: {
+      create: () => Promise<{
+        getUri: () => string;
+        stop: () => Promise<boolean>;
+      }>;
+    };
+  };
+  const server = await mod.MongoMemoryServer.create();
   devMemoryServer = server;
   console.warn(
     'MONGODB_URI not set; running with temporary in-memory MongoDB for development.',
